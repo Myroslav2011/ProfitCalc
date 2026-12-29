@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="uk" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ProfitCalc Pro — Калькулятор закупівлі та юніт-економіки</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #0f172a;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --border: #1f2937;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --accent-text: #eff6ff;
+      --kpi: #60a5fa;
+      --danger: #ef4444;
+    }
+    [data-theme="light"] {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.1);
+      --accent-text: #ffffff;
+      --kpi: #1d4ed8;
+      --danger: #dc2626;
+    }
+    * { box-sizing: border-box; font-family: Inter, system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px 16px; line-height: 1.45; }
+    .wrap { max-width: 1180px; margin: 0 auto; }
+    .top {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+      padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 20px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: var(--accent-soft); border: 1px solid rgba(59, 130, 246, 0.35);
+      display: grid; place-items: center; color: var(--kpi); font-weight: 700;
+    }
+    h1 { margin: 0; font-size: 20px; font-weight: 600; }
+    h3 { margin: 0 0 12px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .muted { color: var(--muted); font-size: 12.5px; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    button, .btn-label {
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 500;
+    }
+    button:hover, .btn-label:hover { border-color: var(--accent); }
+    button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-top: 10px; margin-bottom: 4px; }
+    input, select {
+      width: 100%; padding: 9px 11px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 14px; outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface-2); }
+    .seg button { border: none; border-radius: 0; background: transparent; }
+    .seg button.active { background: var(--accent); color: var(--accent-text); }
+    .kpi-box {
+      background: var(--surface-2); border: 1px solid var(--border); border-left: 3px solid var(--accent);
+      border-radius: 10px; padding: 14px; margin-bottom: 12px;
+    }
+    .kpi { font-size: 28px; font-weight: 700; color: var(--kpi); font-variant-numeric: tabular-nums; }
+    .metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .calc-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .calc-3 { grid-template-columns: 1fr; } }
+    .calc-pill {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; padding: 10px 11px;
+    }
+    .calc-pill .lbl { font-size: 11.5px; color: var(--muted); }
+    .calc-pill .num { font-size: 16px; font-weight: 700; color: var(--kpi); margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .calc-pill .sub { font-size: 11px; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .metric { background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; }
+    .metric strong { display: block; font-size: 15px; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .alert { margin-top: 10px; padding: 9px 12px; border-radius: 8px; font-size: 12.5px; border: 1px solid var(--border); }
+    .alert.ok { border-color: rgba(59,130,246,0.4); background: var(--accent-soft); color: var(--kpi); }
+    .alert.bad { border-color: rgba(239,68,68,0.5); background: rgba(239,68,68,0.12); color: var(--danger); }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+    th { color: var(--muted); font-size: 12px; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 11.5px; background: var(--accent-soft); color: var(--kpi); }
+    pre {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; font-size: 12.5px; white-space: pre-wrap; margin: 8px 0 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand">
+        <div class="logo">P</div>
+        <div>
+          <h1>ProfitCalc Pro</h1>
+          <div class="muted" id="rateStatus">Курс: завантаження... · Чернетка: автозбереження активне</div>
+        </div>
+      </div>
+      <div class="row">
+        <button id="fetchRatesBtn" title="Alt+R">Оновити курс НБУ</button>
+        <button id="themeBtn" title="Alt+T">Тема</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:6px">
+          <h3 style="margin:0">Вхідні дані</h3>
+          <div class="seg" role="group">
+            <button id="modeMargin" class="active" type="button">Маржа %</button>
+            <button id="modeMarkup" type="button">Націнка %</button>
+          </div>
+        </div>
+
+        <label>Назва товару</label>
+        <input id="name" type="text" value="Набір для догляду" />
+
+        <label>Версія / варіант розрахунку</label>
+        <input id="version" type="text" value="v1 — базовий" />
+
+        <label>Закупівельна ціна (1 шт.)</label>
+        <div class="row">
+          <input id="cost" type="number" step="0.01" value="3.7" style="flex:1" />
+          <select id="currency" style="max-width:110px">
+            <option value="USD" selected>USD</option>
+            <option value="EUR">EUR</option>
+            <option value="UAH">UAH</option>
+          </select>
+        </div>
+
+        <div class="metrics" style="margin-top:6px">
+          <div>
+            <label>Доставка / пакування / таргет (грн)</label>
+            <input id="extraUah" type="number" step="0.01" value="35" />
+          </div>
+          <div>
+            <label>Фікс. витрати на партію (грн)</label>
+            <input id="fixedBatch" type="number" step="0.01" value="1500" />
+          </div>
+          <div>
+            <label>Податок / комісія (%)</label>
+            <input id="taxPct" type="number" step="0.1" value="5" />
+          </div>
+          <div>
+            <label id="rateLabel">Цільова маржа (%)</label>
+            <input id="ratePct" type="number" step="0.1" value="30" />
+          </div>
+        </div>
+
+        <label>Кількість у партії (шт.)</label>
+        <input id="qty" type="number" min="1" value="50" />
+
+        <div class="metrics" style="margin-top:6px">
+          <div>
+            <label>Курс USD (грн)</label>
+            <input id="rateUsd" type="number" step="0.01" value="42.0" />
+          </div>
+          <div>
+            <label>Курс EUR (грн)</label>
+            <input id="rateEur" type="number" step="0.01" value="45.5" />
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:14px">
+          <button class="primary" id="saveBtn" title="Ctrl/Cmd+S">Зберегти в базу</button>
+          <button id="dupBtn">Дублювати як нову версію</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Розрахунок та валюти</h3>
+        <div class="kpi-box">
+          <div class="muted">Рекомендована ціна продажу (1 шт.)</div>
+          <div class="kpi" id="sellPrice">—</div>
+          <div class="muted" id="fxProfit">—</div>
+        </div>
+
+        <div class="calc-3">
+          <div class="calc-pill">
+            <div class="lbl">Витрачено на товар</div>
+            <div class="num" id="calcSpent">—</div>
+            <div class="sub" id="calcSpentSub">—</div>
+          </div>
+          <div class="calc-pill">
+            <div class="lbl">Ціна продажу (з націнкою)</div>
+            <div class="num" id="calcSell">—</div>
+            <div class="sub" id="calcSellSub">—</div>
+          </div>
+          <div class="calc-pill">
+            <div class="lbl">Чистий прибуток</div>
+            <div class="num" id="calcProfit">—</div>
+            <div class="sub" id="calcProfitSub">—</div>
+          </div>
+        </div>
+
+        <div class="metrics">
+          <div class="metric"><span class="muted">Закупка в грн (1 шт.)</span><strong id="costUah">—</strong></div>
+          <div class="metric"><span class="muted">Податок з продажу</span><strong id="taxUah">—</strong></div>
+          <div class="metric"><span class="muted">Чистий прибуток (1 шт.)</span><strong id="profitUnit">—</strong></div>
+          <div class="metric"><span class="muted">Прибуток з партії (після фіксу)</span><strong id="profitBatch">—</strong></div>
+          <div class="metric"><span class="muted">Фактична маржа / націнка</span><strong id="actualRatios">—</strong></div>
+          <div class="metric"><span class="muted">Точка беззбитковості</span><strong id="breakEven">—</strong></div>
+        </div>
+
+        <h3 style="margin-top:18px">Калькулятор знижок та акцій</h3>
+        <div class="metrics">
+          <div>
+            <label>Знижка на вітрині (%)</label>
+            <input id="discountPct" type="number" step="0.5" value="15" />
+          </div>
+          <div>
+            <label>Акція «Береш N шт. — платиш за M»</label>
+            <div class="row">
+              <input id="promoTake" type="number" min="1" value="3" style="width:70px" />
+              <span class="muted">за</span>
+              <input id="promoPay" type="number" min="1" value="2" style="width:70px" />
+            </div>
+          </div>
+        </div>
+        <div id="promoStatus" class="alert ok">—</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <div class="row" style="justify-content:space-between; margin-bottom:8px">
+        <h3 style="margin:0">Локальна база товарів та версій</h3>
+        <div class="row">
+          <input id="searchInput" type="text" placeholder="Пошук за назвою або версією..." style="width:230px" />
+          <label class="btn-label" style="margin:0">
+            Імпорт CSV <input id="importCsv" type="file" accept=".csv,.txt" hidden />
+          </label>
+          <button id="tplBtn">Шаблон CSV</button>
+          <button id="exportCsvBtn">Експорт CSV</button>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Товар</th>
+            <th>Версія</th>
+            <th>Закупка</th>
+            <th>Продаж</th>
+            <th>Прибуток/шт</th>
+            <th>BEP</th>
+            <th>Дії</th>
+          </tr>
+        </thead>
+        <tbody id="catalogBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <div class="row" style="justify-content:space-between">
+        <h3 style="margin:0">Звіт для бухгалтера</h3>
+        <button id="copyReportBtn">Копіювати звіт</button>
+      </div>
+      <pre id="reportBox"></pre>
+    </div>
+
+    <div class="muted" style="margin-top:12px">
+      Гарячі клавіші: <b>Ctrl/Cmd + S</b> — зберегти товар · <b>Alt + T</b> — змінити тему · <b>Alt + R</b> — оновити курс НБУ.
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const STORAGE_KEY = "profitcalc_pro_catalog_v1";
+    const DRAFT_KEY = "profitcalc_pro_draft_v1";
+    let mode = "margin";
+    let catalog = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    let lastCalc = null;
+
+    function setMode(next) {
+      mode = next;
+      $("modeMargin").classList.toggle("active", mode === "margin");
+      $("modeMarkup").classList.toggle("active", mode === "markup");
+      $("rateLabel").textContent = mode === "margin" ? "Цільова маржа (%)" : "Цільова націнка (%)";
+      calc();
+    }
+
+    function readDraft() {
+      const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
+      if (!d) return;
+      ["name","version","cost","currency","extraUah","fixedBatch","taxPct","ratePct","qty","rateUsd","rateEur","discountPct","promoTake","promoPay"].forEach(k => {
+        if (d[k] !== undefined && $(k)) $(k).value = d[k];
+      });
+      if (d.mode) setMode(d.mode);
+    }
+
+    function saveDraft() {
+      const d = { mode };
+      ["name","version","cost","currency","extraUah","fixedBatch","taxPct","ratePct","qty","rateUsd","rateEur","discountPct","promoTake","promoPay"].forEach(k => {
+        d[k] = $(k).value;
+      });
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(d));
+    }
+
+    function calc() {
+      saveDraft();
+      const name = $("name").value.trim() || "Товар";
+      const version = $("version").value.trim() || "v1";
+      const cost = parseFloat($("cost").value) || 0;
+      const cur = $("currency").value;
+      const extraUah = parseFloat($("extraUah").value) || 0;
+      const fixedBatch = parseFloat($("fixedBatch").value) || 0;
+      const taxRate = (parseFloat($("taxPct").value) || 0) / 100;
+      const targetRate = (parseFloat($("ratePct").value) || 0) / 100;
+      const qty = Math.max(parseInt($("qty").value, 10) || 1, 1);
+      const rateUsd = parseFloat($("rateUsd").value) || 42;
+      const rateEur = parseFloat($("rateEur").value) || 45.5;
+
+      const fx = cur === "USD" ? rateUsd : cur === "EUR" ? rateEur : 1;
+      const costUah = cost * fx;
+      const unitCost = costUah + extraUah;
+      const spentBatch = unitCost * qty + fixedBatch;
+
+      let sellPrice;
+      if (mode === "margin") {
+        const denom = 1 - taxRate - Math.min(targetRate, 0.85);
+        sellPrice = denom > 0.05 ? unitCost / denom : unitCost * 1.4;
+      } else {
+        const gross = unitCost * (1 + targetRate);
+        sellPrice = taxRate < 0.9 ? gross / (1 - taxRate) : gross;
+      }
+
+      const taxUah = sellPrice * taxRate;
+      const profitUnit = sellPrice - unitCost - taxUah;
+      const profitBatch = profitUnit * qty - fixedBatch;
+      const revenueBatch = sellPrice * qty;
+      const actualMargin = sellPrice > 0 ? (profitUnit / sellPrice) * 100 : 0;
+      const actualMarkup = unitCost > 0 ? (profitUnit / unitCost) * 100 : 0;
+      const breakEven = profitUnit > 0 ? Math.ceil((unitCost * qty + fixedBatch) / sellPrice) : null;
+
+      const pUsd = profitUnit / rateUsd;
+      const pEur = profitUnit / rateEur;
+      const spentUsd = spentBatch / rateUsd;
+      const spentEur = spentBatch / rateEur;
+      const batchUsd = profitBatch / rateUsd;
+      const batchEur = profitBatch / rateEur;
+
+      $("sellPrice").textContent = sellPrice.toFixed(2) + " грн";
+      $("fxProfit").textContent = `Прибуток з 1 шт.: ${profitUnit.toFixed(2)} грн · ~$${pUsd.toFixed(2)} · €${pEur.toFixed(2)}`;
+
+      $("calcSpent").textContent = unitCost.toFixed(2) + " грн";
+      $("calcSpentSub").textContent = `Партія: ${spentBatch.toFixed(0)} грн ($${spentUsd.toFixed(0)} / €${spentEur.toFixed(0)})`;
+      $("calcSell").textContent = sellPrice.toFixed(2) + " грн";
+      $("calcSellSub").textContent = `Виторг: ${revenueBatch.toFixed(0)} грн`;
+      $("calcProfit").textContent = profitUnit.toFixed(2) + " грн";
+      $("calcProfitSub").textContent = `Партія: ${profitBatch.toFixed(0)} грн ($${batchUsd.toFixed(0)} / €${batchEur.toFixed(0)})`;
+
+      $("costUah").textContent = costUah.toFixed(2) + " грн";
+      $("taxUah").textContent = taxUah.toFixed(2) + " грн";
+      $("profitUnit").textContent = profitUnit.toFixed(2) + " грн";
+      $("profitBatch").textContent = profitBatch.toFixed(2) + " грн";
+      $("actualRatios").textContent = `${actualMargin.toFixed(1)}% / ${actualMarkup.toFixed(1)}%`;
+      $("breakEven").textContent = breakEven ? `${breakEven} шт. виторгу` : "Неокупно";
+
+      const disc = (parseFloat($("discountPct").value) || 0) / 100;
+      const take = Math.max(parseInt($("promoTake").value, 10) || 1, 1);
+      const pay = Math.min(Math.max(parseInt($("promoPay").value, 10) || 1, 1), take);
+      const discPrice = sellPrice * (1 - disc);
+      const discProfit = discPrice - discPrice * taxRate - unitCost;
+      const promoAvgPrice = (sellPrice * pay) / take;
+      const promoProfit = promoAvgPrice - promoAvgPrice * taxRate - unitCost;
+
+      const promoEl = $("promoStatus");
+      const bad = discProfit < 0 || promoProfit < 0;
+      promoEl.className = "alert " + (bad ? "bad" : "ok");
+      promoEl.textContent =
+        `Знижка -${(disc*100).toFixed(0)}%: ціна ${discPrice.toFixed(2)} грн (прибуток ${discProfit.toFixed(2)} грн/шт) · ` +
+        `Акція ${take}=${pay}: сер. ціна ${promoAvgPrice.toFixed(2)} грн (прибуток ${promoProfit.toFixed(2)} грн/шт)`;
+
+      lastCalc = { name, version, cost, cur, costUah, unitCost, spentBatch, extraUah, fixedBatch, taxRate, qty, sellPrice, revenueBatch, taxUah, profitUnit, profitBatch, pUsd, pEur, breakEven };
+
+      $("reportBox").textContent =
+        `ЗВІТ ДЛЯ БУХГАЛТЕРА — ${name} (${version})\n` +
+        `Закупка: ${cost} ${cur} (${costUah.toFixed(2)} грн) | Дод. витрати: ${extraUah.toFixed(2)} грн/шт | Фікс. партії: ${fixedBatch.toFixed(2)} грн\n` +
+        `Ціна продажу: ${sellPrice.toFixed(2)} грн | Податок (${(taxRate*100).toFixed(1)}%): ${taxUah.toFixed(2)} грн/шт\n` +
+        `Чистий прибуток: ${profitUnit.toFixed(2)} грн/шт ($${pUsd.toFixed(2)} / €${pEur.toFixed(2)}) | Партія (${qty} шт.): ${profitBatch.toFixed(2)} грн\n` +
+        `Точка беззбитковості (виторг): ${breakEven ?? "не досягається"} шт.`;
+    }
+
+    function renderCatalog() {
+      const q = $("searchInput").value.trim().toLowerCase();
+      const rows = catalog.filter(item =>
+        item.name.toLowerCase().includes(q) || item.version.toLowerCase().includes(q)
+      );
+      $("catalogBody").innerHTML = rows.map((item, idx) => `
+        <tr>
+          <td><b>${item.name}</b></td>
+          <td><span class="badge">${item.version}</span></td>
+          <td>${item.cost} ${item.cur}</td>
+          <td>${item.sellPrice.toFixed(2)} грн</td>
+          <td>${item.profitUnit.toFixed(2)} грн</td>
+          <td>${item.breakEven ?? "—"}</td>
+          <td class="row">
+            <button onclick="loadItem(${idx})">Відкрити</button>
+            <button onclick="deleteItem(${idx})">✕</button>
+          </td>
+        </tr>
+      `).join("") || `<tr><td colspan="7" class="muted">Поки немає збережених товарів.</td></tr>`;
+    }
+
+    window.loadItem = (idx) => {
+      const it = catalog[idx];
+      if (!it) return;
+      $("name").value = it.name;
+      $("version").value = it.version;
+      $("cost").value = it.cost;
+      $("currency").value = it.cur;
+      $("extraUah").value = it.extraUah;
+      $("fixedBatch").value = it.fixedBatch;
+      $("taxPct").value = (it.taxRate * 100).toFixed(1);
+      $("qty").value = it.qty;
+      calc();
+    };
+
+    window.deleteItem = (idx) => {
+      catalog.splice(idx, 1);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(catalog));
+      renderCatalog();
+    };
+
+    function saveToCatalog(asNewVersion = false) {
+      calc();
+      const entry = { ...lastCalc };
+      if (asNewVersion) {
+        entry.version = `${entry.version} (копія ${catalog.length + 1})`;
+        $("version").value = entry.version;
+      }
+      catalog.unshift(entry);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(catalog));
+      renderCatalog();
+    }
+
+    async function fetchRates() {
+      try {
+        const res = await fetch("https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?json");
+        const data = await res.json();
+        const usd = data.find(x => x.cc === "USD")?.rate;
+        const eur = data.find(x => x.cc === "EUR")?.rate;
+        if (usd) $("rateUsd").value = usd.toFixed(2);
+        if (eur) $("rateEur").value = eur.toFixed(2);
+        $("rateStatus").textContent = `НБУ: USD ${usd?.toFixed(2) ?? "—"} · EUR ${eur?.toFixed(2) ?? "—"} · Автозбереження активне`;
+      } catch {
+        $("rateStatus").textContent = "Автокурс недоступний — ручний курс · Автозбереження активне";
+      }
+      calc();
+    }
+
+    function downloadCsv(filename, rows) {
+      const csv = rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";")).join("\n");
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+    }
+
+    $("modeMargin").onclick = () => setMode("margin");
+    $("modeMarkup").onclick = () => setMode("markup");
+    $("themeBtn").onclick = () => {
+      const html = document.documentElement;
+      html.dataset.theme = html.dataset.theme === "dark" ? "light" : "dark";
+    };
+    $("fetchRatesBtn").onclick = fetchRates;
+    $("saveBtn").onclick = () => saveToCatalog(false);
+    $("dupBtn").onclick = () => saveToCatalog(true);
+    $("searchInput").oninput = renderCatalog;
+
+    $("tplBtn").onclick = () => downloadCsv("profitcalc_template.csv", [
+      ["name","version","cost","currency","extraUah","fixedBatch","taxPct","qty"],
+      ["Худі базове","v1",8.5,"USD",45,2000,5,100],
+      ["Свічка соєва","v1",3.2,"EUR",25,800,5,60]
+    ]);
+
+    $("exportCsvBtn").onclick = () => downloadCsv("profitcalc_catalog.csv", [
+      ["Назва","Версія","Закупка","Валюта","Витрачено_партія_грн","Продаж_грн","Прибуток_шт_грн","Прибуток_USD","Прибуток_EUR","Партія_грн"],
+      ...catalog.map(i => [i.name,i.version,i.cost,i.cur,(i.spentBatch ?? 0).toFixed(2),i.sellPrice.toFixed(2),i.profitUnit.toFixed(2),i.pUsd.toFixed(2),i.pEur.toFixed(2),i.profitBatch.toFixed(2)])
+    ]);
+
+    $("importCsv").onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const lines = reader.result.split(/\r?\n/).filter(Boolean);
+        const sep = lines[0]?.includes(";") ? ";" : ",";
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].split(sep).map(s => s.replace(/^"|"$/g, "").trim());
+          if (cols.length < 4) continue;
+          const cost = parseFloat(cols[2]) || 0;
+          const cur = ["USD","EUR","UAH"].includes(cols[3]?.toUpperCase()) ? cols[3].toUpperCase() : "USD";
+          const extraUah = parseFloat(cols[4]) || 0;
+          const fixedBatch = parseFloat(cols[5]) || 0;
+          const taxRate = (parseFloat(cols[6]) || 5) / 100;
+          const qty = Math.max(parseInt(cols[7], 10) || 1, 1);
+          const fx = cur === "USD" ? (parseFloat($("rateUsd").value)||42) : cur === "EUR" ? (parseFloat($("rateEur").value)||45.5) : 1;
+          const unitCost = cost * fx + extraUah;
+          const spentBatch = unitCost * qty + fixedBatch;
+          const sellPrice = unitCost / Math.max(1 - taxRate - 0.3, 0.1);
+          const taxUah = sellPrice * taxRate;
+          const profitUnit = sellPrice - unitCost - taxUah;
+          catalog.unshift({
+            name: cols[0] || "Імпорт", version: cols[1] || "v1", cost, cur, costUah: cost*fx,
+            unitCost, spentBatch, extraUah, fixedBatch, taxRate, qty, sellPrice, revenueBatch: sellPrice * qty,
+            taxUah, profitUnit, profitBatch: profitUnit * qty - fixedBatch,
+            pUsd: profitUnit / (parseFloat($("rateUsd").value)||42),
+            pEur: profitUnit / (parseFloat($("rateEur").value)||45.5),
+            breakEven: profitUnit > 0 ? Math.ceil((unitCost * qty + fixedBatch) / sellPrice) : null
+          });
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(catalog));
+        renderCatalog();
+      };
+      reader.readAsText(file);
+    };
+
+    $("copyReportBtn").onclick = () => navigator.clipboard?.writeText($("reportBox").textContent);
+
+    document.querySelectorAll("input, select").forEach(el => {
+      if (el.id !== "searchInput" && el.id !== "importCsv") {
+        el.addEventListener("input", calc);
+        el.addEventListener("change", calc);
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        saveToCatalog(false);
+      } else if (e.altKey && e.key.toLowerCase() === "t") {
+        e.preventDefault();
+        $("themeBtn").click();
+      } else if (e.altKey && e.key.toLowerCase() === "r") {
+        e.preventDefault();
+        fetchRates();
+      }
+    });
+
+    readDraft();
+    renderCatalog();
+    fetchRates();
+  </script>
+</body>
+</html>
